@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Student Management System
 
 Needs Node.js 18+ and a running PostgreSQL server.
@@ -33,3 +34,6 @@ tables from the model (development only; it does not alter existing tables).
 
 Status codes: 200 OK, 201 created, 400 invalid input, 404 not found,
 409 duplicate email, 500 server error.
+=======
+# student-management-
+>>>>>>> e84174f708790d41a6a137fca861a88e6e35cca1
