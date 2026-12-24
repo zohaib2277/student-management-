@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student register</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6f4,#14201c);--card:light-dark(#fff,#1c2b26);--ink:light-dark(#17261f,#e8f0ec);--line:light-dark(#c5d3cc,#38504659);--green:#1f6f54;--red:light-dark(#a3302a,#ff9b91)}
+*{box-sizing:border-box}
+body{margin:0;padding:1.5rem;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:auto}
+h1{font:600 2rem Georgia,serif;border-bottom:4px double var(--green);padding-bottom:.5rem}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.6rem;background:var(--card);padding:1rem;border:1px solid var(--line)}
+input,button{font:inherit;padding:.5rem .7rem;border:1px solid var(--line);border-radius:4px;background:var(--card);color:inherit}
+button{cursor:pointer}
+.primary{background:var(--green);color:#fff}
+#msg{min-height:1.5em}
+.error{color:var(--red)}
+#search{width:100%;margin-bottom:.8rem}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:.55rem;border-bottom:1px solid var(--line);white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>Student register</h1>
+<form id="form">
+  <input name="name" placeholder="Name" aria-label="Name" required maxlength="100">
+  <input name="email" type="email" placeholder="Email" aria-label="Email" required maxlength="150">
+  <input name="phone" placeholder="Phone" aria-label="Phone" maxlength="20">
+  <input name="age" type="number" placeholder="Age" aria-label="Age" min="1" max="120">
+  <input name="course" placeholder="Course" aria-label="Course" maxlength="100">
+  <input name="teacherName" placeholder="Teacher name" aria-label="Teacher name" maxlength="100">
+  <button class="primary" id="save">Add student</button>
+  <button type="button" id="cancel" hidden>Cancel edit</button>
+</form>
+<p id="msg" role="status"></p>
+<input id="search" type="search" placeholder="Search by name, email, course or teacher" aria-label="Search">
+<div class="wrap"><table>
+  <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Age</th><th>Course</th><th>Teacher</th><th>Actions</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const form = $('form');
+let editId = null, timer, latest = 0;
+
+async function api(path = '', options = {}) {
+  const res = await fetch('/api/students' + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.errors?.join(', ') || body.message);
+  return body;
+}
+function say(text, isError) {
+  $('msg').textContent = text;
+  $('msg').className = isError ? 'error' : '';
+}
+function reset() {
+  editId = null;
+  form.reset();
+  $('save').textContent = 'Add student';
+  $('cancel').hidden = true;
+}
+function button(label, onClick) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => Promise.resolve(onClick()).catch((e) => say(e.message, true));
+  return b;
+}
+async function load() {
+  const request = ++latest;
+  const { data } = await api('?search=' + encodeURIComponent($('search').value));
+  if (request !== latest) return;
+  $('rows').replaceChildren(...data.map((s) => {
+    const tr = document.createElement('tr');
+    for (const key of ['id', 'name', 'email', 'phone', 'age', 'course', 'teacherName']) {
+      tr.insertCell().textContent = s[key] ?? '';
+    }
+    tr.insertCell().append(
+      button('Edit', () => {
+        editId = s.id;
+        for (const key of ['name', 'email', 'phone', 'age', 'course', 'teacherName']) form.elements[key].value = s[key] ?? '';
+        $('save').textContent = 'Save changes';
+        $('cancel').hidden = false;
+        form.elements.name.focus();
+      }),
+      ' ',
+      button('Delete', async () => {
+        if (!confirm(`Delete ${s.name}?`)) return;
+        await api('/' + s.id, { method: 'DELETE' });
+        if (editId === s.id) reset();
+        say('Student deleted');
+        await load();
+      })
+    );
+    return tr;
+  }));
+  if (!data.length) {
+    const cell = $('rows').insertRow().insertCell();
+    cell.colSpan = 8;
+    cell.textContent = 'No students found.';
+  }
+}
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const result = await api(editId ? '/' + editId : '', {
+      method: editId ? 'PUT' : 'POST',
+      body: JSON.stringify(Object.fromEntries(new FormData(form)))
+    });
+    reset();
+    say(result.message);
+    await load();
+  } catch (err) { say(err.message, true); }
+};
+$('cancel').onclick = reset;
+const refresh = () => load().catch((e) => say(e.message, true));
+$('search').oninput = () => { clearTimeout(timer); timer = setTimeout(refresh, 300); };
+refresh();
+</script>
+</body>
+</html>
