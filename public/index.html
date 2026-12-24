@@ -31,13 +31,14 @@ th,td{text-align:left;padding:.55rem;border-bottom:1px solid var(--line);white-s
   <input name="phone" placeholder="Phone" aria-label="Phone" maxlength="20">
   <input name="age" type="number" placeholder="Age" aria-label="Age" min="1" max="120">
   <input name="course" placeholder="Course" aria-label="Course" maxlength="100">
+  <input name="teacherName" placeholder="Teacher name" aria-label="Teacher name" maxlength="100">
   <button class="primary" id="save">Add student</button>
   <button type="button" id="cancel" hidden>Cancel edit</button>
 </form>
 <p id="msg" role="status"></p>
-<input id="search" type="search" placeholder="Search by name, email or course" aria-label="Search">
+<input id="search" type="search" placeholder="Search by name, email, course or teacher" aria-label="Search">
 <div class="wrap"><table>
-  <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Age</th><th>Course</th><th>Actions</th></tr></thead>
+  <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Age</th><th>Course</th><th>Teacher</th><th>Actions</th></tr></thead>
   <tbody id="rows"></tbody>
 </table></div>
 </main>
@@ -74,13 +75,13 @@ async function load() {
   if (request !== latest) return;
   $('rows').replaceChildren(...data.map((s) => {
     const tr = document.createElement('tr');
-    for (const key of ['id', 'name', 'email', 'phone', 'age', 'course']) {
+    for (const key of ['id', 'name', 'email', 'phone', 'age', 'course', 'teacherName']) {
       tr.insertCell().textContent = s[key] ?? '';
     }
     tr.insertCell().append(
       button('Edit', () => {
         editId = s.id;
-        for (const key of ['name', 'email', 'phone', 'age', 'course']) form.elements[key].value = s[key] ?? '';
+        for (const key of ['name', 'email', 'phone', 'age', 'course', 'teacherName']) form.elements[key].value = s[key] ?? '';
         $('save').textContent = 'Save changes';
         $('cancel').hidden = false;
         form.elements.name.focus();
@@ -98,7 +99,7 @@ async function load() {
   }));
   if (!data.length) {
     const cell = $('rows').insertRow().insertCell();
-    cell.colSpan = 7;
+    cell.colSpan = 8;
     cell.textContent = 'No students found.';
   }
 }

@@ -19,6 +19,7 @@ const validateStudent = (req, res, next) => {
     email: text(body.email).toLowerCase(),
     phone: text(body.phone) || null,
     course: text(body.course) || null,
+    teacherName: text(body.teacherName) || null,
     age: body.age === undefined || body.age === null || body.age === '' ? null : Number(body.age)
   };
 
@@ -31,6 +32,8 @@ const validateStudent = (req, res, next) => {
     errors.push('Age must be a whole number from 1 to 120');
   }
   if (data.course && data.course.length > 100) errors.push('Course is too long');
+
+  if (data.teacherName && data.teacherName.length > 100) errors.push('Teacher name is too long');
 
   if (errors.length) return fail(res, errors);
   req.body = data; // only allowed fields reach the controller
